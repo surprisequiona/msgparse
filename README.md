@@ -1,0 +1,179 @@
+# msgparse
+
+A Python utility for parsing and analyzing email files in MSG and EML formats. Extract email metadata, headers, attachments, and links with ease.
+
+## Features
+
+- **Multi-format support**: Parse both `.msg` (Outlook) and `.eml` (standard email) files
+- **Comprehensive parsing**: Extract headers, sender, recipients, subject, body, attachments, and embedded links
+- **Header analysis**: Copy email headers to clipboard for analysis with Microsoft Message Header Analyzer (MHA)
+- **Command-line interface**: Easy-to-use CLI for quick email analysis
+- **Structured output**: Clean, formatted display of email information
+
+## Installation
+
+### Option 1: Using Poetry (Recommended)
+
+```bash
+git clone https://github.com/surprisequiona/msgparse.git
+cd msgparse
+poetry install
+```
+
+### Option 2: Using pip
+
+```bash
+git clone https://github.com/surprisequiona/msgparse.git
+cd msgparse
+pip install .
+```
+
+### Prerequisites
+
+- Python 3.11+
+- Poetry (for development and recommended installation)
+
+## Usage
+
+### Command Line
+
+```bash
+# Using Poetry
+poetry run msgparse email.msg
+poetry run msgparse /path/to/email.eml
+
+# Or directly with Python
+python -m src.msgparse email.msg
+python -m src.msgparse /path/to/email.eml
+
+# Show help
+poetry run msgparse --help
+
+# Skip MHA prompt
+poetry run msgparse --no-mha email.msg
+
+# Interactive mode (no file specified)
+poetry run msgparse
+
+# After installation, use directly
+msgparse email.msg
+msgparse --help
+```
+
+### Programmatic Usage
+
+```python
+from src.msgparse import Message
+
+# Load from file (auto-detects format)
+msg = Message.from_file('email.msg')
+
+# Print all information
+msg.print_all()
+
+# Access individual components
+print(f"Subject: {msg.subject}")
+print(f"Sender: {msg.sender}")
+print(f"Recipients: {msg.recipients}")
+print(f"Attachments: {msg.attachments}")
+print(f"Links: {msg.links}")
+```
+
+## Output Example
+
+```
+--- Email Information ---
+Sent:           2025-01-15T10:30:00+00:00
+Sender:         John Doe <john@example.com>
+Recipients:     Jane Smith <jane@example.com>
+Subject:        Important Meeting Update
+Body (excerpt): Please note the meeting has been rescheduled to...
+
+--- Links ---
+Link 1: https://example.com/meeting-details
+Link 2: https://calendar.example.com/event/123
+
+--- Attachments ---
+Attachment:     meeting-agenda.pdf
+Attachment:     updated-schedule.xlsx
+```
+
+## Features in Detail
+
+### Message Header Analysis
+- Automatically copies email headers to clipboard
+- Option to launch Microsoft Message Header Analyzer (MHA) for detailed header analysis
+- Useful for troubleshooting email delivery issues and analyzing email routing
+
+### Supported File Formats
+- **MSG files**: Microsoft Outlook message files
+- **EML files**: Standard RFC 822 email message files
+
+### Data Extraction
+- **Headers**: Full email headers for technical analysis
+- **Metadata**: Date, sender, recipients, subject
+- **Content**: Email body text
+- **Attachments**: List of attached files with names
+- **Links**: Automatically extracted URLs from email body
+
+## Development
+
+### Setting up Development Environment
+
+```bash
+git clone https://github.com/surprisequiona/msgparse.git
+cd msgparse
+poetry install --with dev
+```
+
+### Running Tests
+
+```bash
+# Run all tests
+poetry run pytest
+
+# Run tests with coverage
+poetry run pytest --cov=src
+
+# Run specific test file
+poetry run pytest tests/test_msgparse.py
+```
+
+### Building and Publishing
+
+```bash
+# Build the package
+poetry build
+
+# Install from local dist
+pip install dist/msgparse-1.0.0-py3-none-any.whl
+
+# Publish to PyPI (requires authentication)
+poetry publish
+```
+
+## Dependencies
+
+- `extract-msg`: For parsing MSG files
+- `pyperclip`: For clipboard operations
+- `email` (built-in): For parsing EML files
+- `re` (built-in): For link extraction
+
+### Development Dependencies
+- `pytest`: Testing framework
+- `pytest-cov`: Coverage reporting
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Make your changes
+4. Add tests for new functionality
+5. Run tests (`poetry run pytest`)
+6. Commit your changes (`git commit -m 'Add amazing feature'`)
+7. Push to the branch (`git push origin feature/amazing-feature`)
+8. Open a Pull Request
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

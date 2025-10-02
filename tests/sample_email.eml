@@ -1,0 +1,57 @@
+Return-Path: <sender@example.com>
+Received: from mail.example.com (mail.example.com [192.168.1.100])
+	by mailserver.example.com (Postfix) with ESMTP id 12ABC3456
+	for <recipient@example.com>; Mon, 15 Jan 2025 10:30:00 +0000 (UTC)
+Message-Id: <unique123456@example.com>
+Date: Mon, 15 Jan 2025 10:30:00 +0000
+From: John Doe <john@example.com>
+To: Jane Smith <jane@example.com>, Bob Wilson <bob@example.com>
+Cc: Manager <manager@example.com>
+Subject: Test Email with Attachments and Links
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="unique_boundary_123"
+
+--unique_boundary_123
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 7bit
+
+Hello everyone,
+
+This is a test email containing:
+
+1. A regular link: https://www.example.com/test-page
+2. Another link: http://localhost:8080/admin
+3. An email link: mailto:contact@example.com
+
+Please note the meeting has been rescheduled to Wednesday at 2 PM in conference room A.
+
+Best regards,
+John
+
+--unique_boundary_123
+Content-Type: application/pdf; name="document.pdf"
+Content-Disposition: attachment; filename="document.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PAovVHlwZSAvQ2F0YWxvZwovT3V0bGluZXMgMiAw
+IFI+PgplbmRvYmoKMjAgMCBvYmoKPDwKL0xlbmd0aCAyMSAwIFIKPj4Kc3RyZWFtCmVuZG9iagoy
+MSAwIG9iagoxNTAKZW5kb2JqCjMgMCBvYmoKPDwKL1R5cGUgL1BhZ2VzCi9LaWRzIFs0IDAgUl0
+KL0NvdW50IDEKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL1R5cGUgL1BhZ2UKL1BhcmVudCAzIDAgUgo
+vTWVkaWFCb3ggWzAgMCA2MTIgNzkyXQovUmVzb3VyY2VzIDw8Ci9Gb250IDw8Ci9GMSA1IDAgUgo
++Pgo+PgovQ29udGVudHMgNiAwIFIKPj4KZW5kb2JqCjYgMCBvYmoKPDwKL0xlbmd0aCA3IDAgUgo+
+PgpzdHJlYW0KZW5kb2JqCjcgMCBvYmoKMTAwCmVuZG9iago4IDAgb2JqCjw8Ci9UeXBlIC9Gb250
+Ci9TdWJ0eXBlIC9UeXBlMT4+CmVuZG9iagoxIDAgb2JqCjw8Ci9UeXBlIC9DYXRhbG9nCi9PdXRs
+aW5lcyAyIDAgUgo+PgplbmRvYmoKMiAwIG9iago8PAovVHlwZSAvT3V0bGluZXMKL0NvdW50IDEK
+Pj4KZW5kb2JqCjIgMCBvYmoKPDwKL1R5cGUgL091dGxpbmkKM0P2dW50IDEKIDwKL0NvdW50IDEKPj4KZW5kb2JqCiAKZW5kb2JqCkxvZ28gRG9jdW1lbnQKVGVzdCBEb2N1bWVudApUaGlzIGlzIGJhc2UgNjQgdGV4dA==
+
+--unique_boundary_123
+Content-Type: text/csv; name="data.csv"
+Content-Disposition: attachment; filename="data.csv"
+Content-Transfer-Encoding: 7bit
+
+name,age,city
+John,30,New York
+Jane,25,Los Angeles
+Bob,35,Chicago
+
+--unique_boundary_123--
