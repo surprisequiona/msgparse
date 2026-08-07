@@ -121,6 +121,71 @@ Intentionally minimal — this is a move, not a rewrite:
 Everything else — including `--no-mha` semantics and the default MHA prompt — is
 unchanged in this PR.
 
+## Carried forward from the Phase 0/1 security review
+
+Two blocking findings (H1 terminal-escape injection, H2 duplicate-header
+collapse) were fixed in this PR. The rest were judged advisory and deferred —
+recorded here so they are not lost. The reviewer's framing is worth keeping:
+*the tool implicitly trusts the content of files it is explicitly designed to
+distrust.*
+
+**Do before Phase 2 starts — these get more expensive after, not less:**
+
+- **M1 — a malformed `Date` or `charset` aborts the whole report.**
+  `parsedate_to_datetime()` raises `ValueError` and `part.get_content()` raises
+  `LookupError`, both outside the `try` in `parsers/eml.py`. Two bytes of
+  attacker choice and the analyst gets no sender, no subject, no links. That is
+  analysis evasion against an open-source tool. Degrade per-field, never abort.
+  Same shape in `render/cli.py` — one bad field raises and suppresses the links
+  and attachments sections entirely.
+- **M2 — `parse_msg` reads lazy `extract_msg` properties outside its `try`.**
+  `.header`, `.body`, `.recipients` et al. parse on first access, so the
+  documented `Raises: ValueError` contract does not hold. An RTF-only `.msg`
+  with malformed encapsulation raises `MalformedEncapsulatedRtf` straight out.
+  Widen the `try` and pass the RTFDE error-tolerance flag.
+- **M3 — two dependency manifests, and the loose one is what built the venv.**
+  `requirements.txt` pins nothing; `poetry.lock` has already drifted (installed
+  `cryptography 50.0.0` vs. locked `46.0.2`). `extract_msg` pulls `oletools`,
+  `RTFDE`, `msoffcrypto-tool`, `lark` — all of which process attacker bytes.
+  Collapse to one pinned, hashed manifest. Ties into the deferred
+  packaging-tool decision above.
+- **L2 — the egress gate is in `cli.py`, not in `egress.py`.** `send_to_mha()`
+  egresses unconditionally; only the CLI checks. The module docstring promises
+  Phase 3 can gate it with one flag, which would mislead whoever writes that
+  route. Move the check inside as a keyword-only `allow_egress` with no default.
+
+**Advisory:**
+
+- **L1 — `webbrowser.open` is situationally, not inherently, safe.** On macOS it
+  resolves to `MacOSXOSAScript`, which builds `open location "{url}"` and pipes
+  it to `osascript`, escaping only `"`. Newlines are not escaped, so a dynamic
+  URL would become an AppleScript-injection sink. Fine today because
+  `MHA_SITE_URL` is a constant — pin that invariant with a scheme/control-char
+  check before Phase 2 makes any URL dynamic.
+- **L3 — the hook stack is a developer aid, not an enforced control.** Every
+  check is a local git hook, defeated by `--no-verify` or a clone that never ran
+  `pre-commit install`. There is no CI. Add a workflow running
+  `pre-commit run --all-files` on PRs.
+- **I1 — the parser API is path-based, which contradicts Phase 3's "nothing
+  touches disk".** `parse_file(path)` invites a `POST /parse {"path": ...}`
+  endpoint, and `os.path.exists` follows symlinks while the format check is on
+  the name. Add `parse_bytes(data, fmt)` as the core and keep `parse_file` as a
+  CLI-only wrapper. Both backends already accept bytes.
+- **I2 — no size or time bounds on parsing.** Measured as linear and
+  proportional (200k headers → 8.3s; no ReDoS in the URL regex; deep multipart
+  raises `RecursionError`, already caught), so a byte cap genuinely suffices for
+  Phase 3 rather than needing anything cleverer.
+- **I3 — bandit's `--skip B101` is global, not tests-only.** Comment corrected;
+  prefer a `[tool.bandit]` per-path config if asserts ever appear in `src/`.
+- **Clipboard exposure is undisclosed egress.** `pyperclip.copy` leaves the full
+  header block on the system clipboard indefinitely, readable by any process,
+  and on macOS with Handoff it syncs to the operator's other Apple devices. The
+  prompt does not say so. Worth saying, and worth clearing after a timeout.
+- **Largest untested surface:** `extract_msg` reaching `oletools`, `RTFDE`,
+  `msoffcrypto-tool` and `lark` on attacker bytes. Fuzzing `parse_msg` against
+  malformed OLE containers is the highest-value follow-up, and is exactly what
+  Phase 3's `SubprocessBackend` exists to contain.
+
 ## Deferred to Phase 2
 
 - `analyze(headers: str) -> HeaderReport`: received-chain hops with per-hop delay,
