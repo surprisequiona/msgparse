@@ -12,6 +12,7 @@ Usage:
     python -m msgparse /path/to/email.eml
     msgparse --help
 """
+
 import argparse
 from dataclasses import dataclass
 from email import policy
@@ -20,6 +21,7 @@ from email.utils import parsedate_to_datetime
 import os
 import re
 import sys
+import webbrowser
 import extract_msg
 import pyperclip
 
@@ -41,14 +43,14 @@ def extract_links(text: str) -> list[str]:
     # Case-insensitive regex to catch both HTTP and HTTPS
     url_pattern = r"(?i)(https?://[^\s]+)"
     matches = re.findall(url_pattern, text)
-    
+
     # Clean up URLs by removing trailing punctuation
     cleaned_matches = []
     for match in matches:
         # Remove trailing punctuation (., ), !, ?, ;, :)
-        cleaned = re.sub(r'[.,):;"!?\s]+$', '', match)
+        cleaned = re.sub(r'[.,):;"!?\s]+$', "", match)
         cleaned_matches.append(cleaned)
-    
+
     return cleaned_matches
 
 
@@ -212,17 +214,21 @@ class Message:
             # Print the main email details with formatted alignment
             print(f'{"Sent:":<15} {self.date}')
             print(f'{"Sender:":<15} {self.sender}')
-            
+
             # Handle None recipients
             recipients_str = ", ".join(self.recipients) if self.recipients else "None"
             print(f'{"Recipients:":<15} {recipients_str}')
-            
+
             print(f'{"Subject:":<15} {self.subject}')
-            
+
             # Handle None body
-            body_preview = self.body[:200] + "..." if self.body and len(self.body) > 200 else self.body or "None"
+            body_preview = (
+                self.body[:200] + "..."
+                if self.body and len(self.body) > 200
+                else self.body or "None"
+            )
             print(f'{"Body (excerpt):":<15} {body_preview}')
-            
+
         except Exception as e:
             raise ValueError(f"Error retrieving email information: {e}") from e
 
@@ -299,7 +305,7 @@ Features:
         # --- handle MHA integration unless disabled
         if not args.no_mha and prompt_launch_site():
             pyperclip.copy(msg.header)
-            os.system(f"open {MHA_SITE_URL}")
+            webbrowser.open(MHA_SITE_URL)
 
         # --- return success
         return 0
