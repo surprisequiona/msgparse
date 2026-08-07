@@ -6,21 +6,13 @@ A Python utility for parsing and analyzing email files in MSG and EML formats. E
 
 - **Multi-format support**: Parse both `.msg` (Outlook) and `.eml` (standard email) files
 - **Comprehensive parsing**: Extract headers, sender, recipients, subject, body, attachments, and embedded links
-- **Header analysis**: Copy email headers to clipboard for analysis with Microsoft Message Header Analyzer (MHA)
+- **Header analysis**: Copy email headers to clipboard for analysis with Microsoft Message Header Analyzer (MHA). This egress path is isolated in `msgparse.egress`, the only module that sends data off the machine; a local (no-egress) header analyzer is planned to replace it
 - **Command-line interface**: Easy-to-use CLI for quick email analysis
 - **Structured output**: Clean, formatted display of email information
 
 ## Installation
 
-### Option 1: Using Poetry (Recommended)
-
-```bash
-git clone https://github.com/surprisequiona/msgparse.git
-cd msgparse
-poetry install
-```
-
-### Option 2: Using pip
+### Option 1: Using pip (Recommended)
 
 ```bash
 git clone https://github.com/surprisequiona/msgparse.git
@@ -28,48 +20,60 @@ cd msgparse
 pip install .
 ```
 
+`pyproject.toml` declares `poetry-core` as the build backend, but pip fetches
+that automatically via PEP 517 — Poetry itself is not required to install or
+develop this project.
+
+### Option 2: Using Poetry
+
+```bash
+git clone https://github.com/surprisequiona/msgparse.git
+cd msgparse
+poetry install
+```
+
+Note that `poetry.lock` has drifted from the versions currently installed in
+development, so the two paths do not resolve identical dependency trees today.
+
 ### Prerequisites
 
 - Python 3.11+
-- Poetry (for development and recommended installation)
 
 ## Usage
 
 ### Command Line
 
 ```bash
-# Using Poetry
-poetry run msgparse email.msg
-poetry run msgparse /path/to/email.eml
+# After installation
+msgparse email.msg
+msgparse /path/to/email.eml
 
-# Or directly with Python
-python -m src.msgparse email.msg
-python -m src.msgparse /path/to/email.eml
+# Equivalently, via the module
+python -m msgparse email.msg
 
 # Show help
-poetry run msgparse --help
+msgparse --help
 
-# Skip MHA prompt
-poetry run msgparse --no-mha email.msg
+# Skip the MHA prompt (no data leaves the machine)
+msgparse --no-mha email.msg
 
 # Interactive mode (no file specified)
-poetry run msgparse
+msgparse
 
-# After installation, use directly
-msgparse email.msg
-msgparse --help
+# If you installed with Poetry
+poetry run msgparse email.msg
 ```
 
 ### Programmatic Usage
 
 ```python
-from src.msgparse import Message
+from msgparse import Message, render
 
 # Load from file (auto-detects format)
 msg = Message.from_file('email.msg')
 
 # Print all information
-msg.print_all()
+render.print_all(msg)
 
 # Access individual components
 print(f"Subject: {msg.subject}")
@@ -78,6 +82,11 @@ print(f"Recipients: {msg.recipients}")
 print(f"Attachments: {msg.attachments}")
 print(f"Links: {msg.links}")
 ```
+
+`msgparse.parse_file()` is also available directly if you don't need the `Message`
+classmethod form. `Message` itself is data-only — `print_basic_info`, `print_links`,
+`print_attachments`, and `print_all` are functions in `msgparse.render`, not methods
+on `Message`.
 
 ## Output Example
 
@@ -118,26 +127,32 @@ Attachment:     updated-schedule.xlsx
 
 ## Development
 
+The dev loop for this repo uses the stdlib `venv` + `pip` — Poetry is **not**
+required for development, even though `pyproject.toml` still declares Poetry as
+the packaging backend.
+
 ### Setting up Development Environment
 
 ```bash
 git clone https://github.com/surprisequiona/msgparse.git
 cd msgparse
-poetry install --with dev
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+pip install pytest pytest-cov pre-commit
+pre-commit install
 ```
+
+`pre-commit` hooks (formatting, linting, secret scanning, bandit) must be
+installed and passing before any commit — see `.pre-commit-config.yaml`.
 
 ### Running Tests
 
 ```bash
-# Run all tests
-poetry run pytest
-
-# Run tests with coverage
-poetry run pytest --cov=src
-
-# Run specific test file
-poetry run pytest tests/test_msgparse.py
+./.venv/bin/python -m pytest
 ```
+
+93 tests currently pass.
 
 ### Building and Publishing
 
