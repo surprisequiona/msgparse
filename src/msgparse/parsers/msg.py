@@ -29,8 +29,13 @@ def parse_msg(file: str) -> Message:
     except Exception as e:
         raise ValueError(f"Failed to parse MSG file '{file}': {e}") from e
 
-    headers = dict(msg.header)
-    headers_str = "\n".join(f"{k}: {v}" for k, v in headers.items())
+    # .items() rather than dict(): msg.header is an email.message.Message, and
+    # dict() of one goes through keys()/__getitem__, which returns only the FIRST
+    # occurrence of each name. That silently collapses the Received chain to a
+    # single hop and hides duplicate From headers -- both of which are exactly
+    # what header triage exists to look at. The .eml parser already does this
+    # correctly; the two paths must stay symmetric.
+    headers_str = "\n".join(f"{k}: {v}" for k, v in msg.header.items())
 
     # normalize datetime
     dt = msg.receivedTime  # already a datetime object

@@ -95,6 +95,90 @@ class TestAttachments:
         assert "No attachments found." in capsys.readouterr().out
 
 
+class TestControlCharacterSanitization:
+    """Attacker-authored fields must never reach the terminal verbatim.
+
+    RFC 2047 encoded-words decode to arbitrary Unicode, control characters
+    included. ESC[1A (cursor up) + ESC[2K (erase line) + CR lets a crafted
+    Subject overwrite lines this tool already printed — forging the Sender an
+    analyst sees. \\x9b is 8-bit CSI and does the same job without ESC.
+    """
+
+    ESCAPE_SEQ = "\x1b[1A\x1b[2K\rSender:         finance@trusted-corp.test"
+
+    def test_subject_cannot_rewrite_earlier_lines(self, capsys):
+        render.print_basic_info(
+            Message(sender="attacker@evil.test", subject=self.ESCAPE_SEQ)
+        )
+        out = capsys.readouterr().out
+
+        assert "\x1b" not in out
+        assert "\r" not in out
+        assert "\\x1b" in out
+        assert "attacker@evil.test" in out
+
+    def test_eight_bit_csi_is_escaped(self, capsys):
+        render.print_basic_info(Message(subject="Invoice\x9b2K"))
+        out = capsys.readouterr().out
+
+        assert "\x9b" not in out
+        assert "\\x9b" in out
+
+    def test_newline_in_a_single_line_field_is_escaped(self, capsys):
+        """A newline in a Subject is line injection even without an escape."""
+        render.print_basic_info(Message(subject="Invoice\nSender:  trusted@corp.test"))
+        out = capsys.readouterr().out
+
+        assert "\\x0a" in out
+        # the injected text stays on the Subject's own line rather than
+        # becoming a second line that looks like a real Sender field
+        starts_a_line = [ln for ln in out.splitlines() if ln.startswith("Sender:")]
+        assert len(starts_a_line) == 1
+        assert "trusted@corp.test" not in starts_a_line[0]
+
+    def test_attachment_names_are_escaped(self, capsys):
+        render.print_attachments(Message(attachments=["safe.pdf\x1b[2K"]))
+        out = capsys.readouterr().out
+
+        assert "\x1b" not in out
+        assert "\\x1b" in out
+
+    def test_links_are_escaped(self, capsys):
+        """ESC is not whitespace, so the URL regex happily matches it."""
+        render.print_links(Message(links=["https://evil.test/\x1b[8m"]))
+        out = capsys.readouterr().out
+
+        assert "\x1b" not in out
+        assert "\\x1b" in out
+
+    def test_recipients_are_escaped(self, capsys):
+        render.print_basic_info(Message(recipients=["Jane\x1b[2K <jane@example.com>"]))
+        out = capsys.readouterr().out
+
+        assert "\x1b" not in out
+        assert "\\x1b" in out
+
+    def test_body_keeps_newlines_and_tabs_but_loses_escapes(self, capsys):
+        render.print_basic_info(Message(body="line one\nline\ttwo\x1b[2K\rgone"))
+        out = capsys.readouterr().out
+
+        assert "line one\nline\ttwo" in out
+        assert "\x1b" not in out
+        assert "\r" not in out
+        assert "\\x1b" in out
+        assert "\\x0d" in out
+
+    def test_legitimate_unicode_is_left_alone(self, capsys):
+        """Escaping stops at \\x9f, so accented and CJK text is unaffected."""
+        render.print_basic_info(
+            Message(sender="Zoë Müller <zoe@example.com>", subject="請求書")
+        )
+        out = capsys.readouterr().out
+
+        assert "Zoë Müller" in out
+        assert "請求書" in out
+
+
 class TestPrintAll:
     def test_emits_all_three_sections(self, capsys):
         render.print_all(FULL)

@@ -11,12 +11,25 @@ failure branch was covered.
 """
 
 from datetime import datetime, timezone
+from email.message import Message as EmailMessage
 from unittest.mock import patch
 
 import pytest
 
 from msgparse import parse_file
 from msgparse.parsers.msg import parse_msg
+
+
+def build_headers(pairs):
+    """Build an email.message.Message, which is what extract_msg exposes.
+
+    Assignment appends rather than replaces, so duplicate names survive — which
+    is the property the Received chain depends on.
+    """
+    headers = EmailMessage()
+    for key, value in pairs:
+        headers[key] = value
+    return headers
 
 
 class FakeRecipient:
@@ -35,11 +48,13 @@ class FakeMsg:
     """Shaped like the attributes parse_msg reads off extract_msg.Message."""
 
     def __init__(self, **overrides):
-        self.header = [
-            ("Received", "from mail.example.com"),
-            ("From", "attacker@example.com"),
-            ("Subject", "Invoice overdue"),
-        ]
+        self.header = build_headers(
+            [
+                ("Received", "from mail.example.com"),
+                ("From", "attacker@example.com"),
+                ("Subject", "Invoice overdue"),
+            ]
+        )
         self.receivedTime = datetime(2025, 1, 15, 10, 30, tzinfo=timezone.utc)
         self.sender = "Attacker <attacker@example.com>"
         self.subject = "Invoice overdue"
@@ -70,6 +85,68 @@ class TestFieldMapping:
         assert "Received: from mail.example.com" in msg.header
         assert "From: attacker@example.com" in msg.header
         assert msg.header.count("\n") == 2
+
+
+class TestDuplicateHeadersSurvive:
+    """Regression guard for the dict() collapse.
+
+    This parser used to build its header block with `dict(msg.header)`. Because
+    email.message.Message goes through keys()/__getitem__, dict() keeps only the
+    FIRST occurrence of each name — silently discarding every Received hop but
+    one, and hiding duplicate From headers. Both are precisely what header
+    triage looks for, and Phase 2's analyzer consumes this same string.
+    """
+
+    def test_every_received_hop_is_retained(self):
+        fake = FakeMsg(
+            header=build_headers(
+                [
+                    ("Received", "from mx.corp.test"),
+                    ("Received", "from relay.evil.test (203.0.113.9)"),
+                    ("Received", "from origin.evil.test (198.51.100.7)"),
+                    ("Subject", "Invoice overdue"),
+                ]
+            )
+        )
+        msg = parse_fake(fake)
+
+        assert msg.header.count("Received:") == 3
+        assert "203.0.113.9" in msg.header
+        assert "198.51.100.7" in msg.header
+
+    def test_duplicate_from_headers_are_retained(self):
+        """Conflicting From headers are a live phishing technique."""
+        fake = FakeMsg(
+            header=build_headers(
+                [
+                    ("From", "hr@trusted-corp.test"),
+                    ("From", "attacker@evil.test"),
+                ]
+            )
+        )
+        msg = parse_fake(fake)
+
+        assert "hr@trusted-corp.test" in msg.header
+        assert "attacker@evil.test" in msg.header
+        assert msg.header.count("From:") == 2
+
+    def test_msg_and_eml_header_blocks_stay_symmetric(self, tmp_path):
+        """Identical headers must flatten identically through both parsers."""
+        pairs = [
+            ("Received", "from mx.corp.test"),
+            ("Received", "from relay.evil.test"),
+            ("From", "hr@trusted-corp.test"),
+            ("Subject", "Invoice overdue"),
+        ]
+
+        eml = tmp_path / "sample.eml"
+        raw = "".join(f"{k}: {v}\r\n" for k, v in pairs) + "\r\nbody\r\n"
+        eml.write_bytes(raw.encode())
+
+        from_eml = parse_file(str(eml)).header
+        from_msg = parse_fake(FakeMsg(header=build_headers(pairs))).header
+
+        assert from_eml == from_msg
 
     def test_received_time_becomes_iso8601(self):
         msg = parse_fake(FakeMsg())
