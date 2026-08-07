@@ -13,6 +13,7 @@ Usage:
     msgparse --help
 """
 
+from msgparse import render
 from msgparse.links import extract_links
 from msgparse.model import Message
 from msgparse.parsers import parse_eml, parse_file, parse_msg
@@ -26,4 +27,5 @@ __all__ = [
     "parse_eml",
     "parse_file",
     "parse_msg",
+    "render",
 ]

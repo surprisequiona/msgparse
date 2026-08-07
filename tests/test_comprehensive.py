@@ -166,8 +166,12 @@ class TestMessageIntegration:
         with pytest.raises(ValueError, match="Failed to parse MSG file"):
             Message.from_msg("test.msg")
 
-    def test_message_print_all_integration(self):
-        """Test that print_all works end-to-end."""
+    def test_message_print_all_smoke(self):
+        """Smoke test only: asserts print_all does not raise.
+
+        Output correctness is asserted in tests/test_render.py — do not read this
+        as verifying what gets printed.
+        """
         msg = Message(
             date="2025-01-15T10:30:00+00:00",
             sender="test@example.com",
