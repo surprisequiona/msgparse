@@ -21,6 +21,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Utilities"
 ]
+packages = [{ include = "msgparse", from = "src" }]
 
 [tool.poetry.dependencies]
 python = "^3.11"
@@ -32,7 +33,7 @@ pytest = "^7.4.0"
 pytest-cov = "^4.1.0"
 
 [tool.poetry.scripts]
-msgparse = "msgparse:main"
+msgparse = "msgparse.cli:main"
 
 [build-system]
 requires = ["poetry-core"]

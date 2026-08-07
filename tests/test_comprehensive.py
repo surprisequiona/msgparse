@@ -4,7 +4,7 @@ import pytest
 import os
 import tempfile
 from unittest.mock import patch
-from src.msgparse import Message, extract_links
+from msgparse import Message, extract_links, render
 
 
 class TestExtractLinksComprehensive:
@@ -70,19 +70,19 @@ class TestMessageEdgeCases:
         """Test printing when some fields are None."""
         msg = Message(date=None, sender=None, recipients=None, subject=None, body=None)
         # Should not raise exception
-        msg.print_basic_info()
+        render.print_basic_info(msg)
         # Test would need to capture output to verify formatting
 
     def test_print_links_empty_list(self):
         """Test printing when links list is empty."""
         msg = Message(links=[])
-        msg.print_links()
+        render.print_links(msg)
         # Should not raise exception
 
     def test_print_attachments_none_values(self):
         """Test printing when attachments contains None values."""
         msg = Message(attachments=["file1.pdf", None, "file2.txt"])
-        msg.print_attachments()
+        render.print_attachments(msg)
         # Should not raise exception
 
     def test_extract_links_from_none_body(self):
@@ -157,7 +157,7 @@ class TestRealEmailFile:
 class TestMessageIntegration:
     """Integration tests for Message class."""
 
-    @patch("src.msgparse.extract_msg")
+    @patch("msgparse.parsers.msg.extract_msg")
     def test_msg_parsing_exception_handling(self, mock_extract_msg):
         """Test MSG parsing handles exceptions properly."""
         # Simulate extract_msg error
@@ -179,7 +179,7 @@ class TestMessageIntegration:
         )
 
         # Should not raise exceptions
-        msg.print_all()
+        render.print_all(msg)
 
     def test_file_detection_case_insensitive(self):
         """Test file extension detection is case insensitive."""
@@ -270,7 +270,7 @@ class TestPerformanceEdgeCases:
         msg = Message(recipients=many_recipients)
 
         # Should not crash
-        msg.print_basic_info()
+        render.print_basic_info(msg)
 
     def test_message_with_many_links(self):
         """Test message with many links."""
@@ -278,7 +278,7 @@ class TestPerformanceEdgeCases:
         msg = Message(links=many_links)
 
         # Should not crash
-        msg.print_links()
+        render.print_links(msg)
 
 
 if __name__ == "__main__":

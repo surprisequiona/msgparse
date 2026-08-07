@@ -1,7 +1,7 @@
 """Basic tests for msgparse functionality."""
 
 import pytest
-from src.msgparse import Message, extract_links
+from msgparse import Message, extract_links
 
 
 class TestExtractLinks:
